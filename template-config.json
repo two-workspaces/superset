@@ -1,0 +1,319 @@
+{
+  "services": {
+    "6b1f570e-d029-4385-8a27-135e9d485ea0": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/superset/main/icon.png",
+      "name": "Superset",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/health",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/superset",
+        "rootDirectory": null
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8088": {
+            "port": 8088
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {},
+      "variables": {
+        "SUPERSET_ROLE": {
+          "defaultValue": "web",
+          "description": "Which Superset component this service runs; leave it at web.",
+          "isOptional": false
+        },
+        "PORT": {
+          "defaultValue": "8088",
+          "description": "Port the web app listens on; leave it at 8088.",
+          "isOptional": false
+        },
+        "SUPERSET_ADMIN_USERNAME": {
+          "defaultValue": "admin",
+          "description": "Login of the first admin, created on the first boot only.",
+          "isOptional": false
+        },
+        "SUPERSET_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Password of the first admin (12+ characters), set on the first boot only: change it later in Superset (Settings > Info).",
+          "isOptional": false
+        },
+        "SUPERSET_ADMIN_EMAIL": {
+          "defaultValue": "admin@example.com",
+          "description": "Email of the first admin.",
+          "isOptional": false
+        },
+        "SUPERSET_SECRET_KEY": {
+          "defaultValue": "${{secret(64, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Signs sessions and encrypts the passwords of the databases you connect. Generated; never change it, or saved connections stop working.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "Metadata database, wired to the bundled Postgres; leave as is.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "${{Redis.REDIS_URL}}",
+          "description": "Cache, Celery queue and SQL Lab results, wired to the bundled Redis; leave as is.",
+          "isOptional": false
+        },
+        "SUPERSET_PUBLIC_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Public address with https://, used for links in alert and report emails. On a custom domain, set it to https://your.domain.",
+          "isOptional": false
+        },
+        "SUPERSET_INTERNAL_URL": {
+          "defaultValue": "http://${{RAILWAY_PRIVATE_DOMAIN}}:${{PORT}}",
+          "description": "This service's private address, where the Worker reaches the web app; leave as is.",
+          "isOptional": false
+        },
+        "SUPERSET_EXTRA_PACKAGES": {
+          "defaultValue": "",
+          "description": "Extra Python packages installed at boot, space separated, for more database drivers (e.g. snowflake-sqlalchemy sqlalchemy-bigquery trino). Postgres, MySQL/MariaDB and ClickHouse drivers are built in.",
+          "isOptional": true
+        },
+        "SMTP_HOST": {
+          "defaultValue": "",
+          "description": "SMTP host for alert and report emails (Railway allows outbound SMTP on the Pro plan; use an email API's SMTP relay on port 2587 or similar otherwise). Empty = alerts run but send nothing.",
+          "isOptional": true
+        },
+        "SMTP_PORT": {
+          "defaultValue": "587",
+          "description": "SMTP port.",
+          "isOptional": true
+        },
+        "SMTP_USER": {
+          "defaultValue": "",
+          "description": "SMTP user.",
+          "isOptional": true
+        },
+        "SMTP_PASSWORD": {
+          "defaultValue": "",
+          "description": "SMTP password.",
+          "isOptional": true
+        },
+        "SMTP_MAIL_FROM": {
+          "defaultValue": "",
+          "description": "Sender address of alert and report emails.",
+          "isOptional": true
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "The first boot migrates the database and builds the permissions before the web app opens; give it time.",
+          "isOptional": false
+        }
+      }
+    },
+    "510354cc-28bf-4819-9376-0fac27dd1504": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/superset/main/icon.png",
+      "name": "Worker",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/superset",
+        "rootDirectory": null
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {},
+      "variables": {
+        "SUPERSET_ROLE": {
+          "defaultValue": "worker",
+          "description": "Which Superset component this service runs; leave it at worker.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "Metadata database, wired to the bundled Postgres; leave as is.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "${{Redis.REDIS_URL}}",
+          "description": "Celery queue and cache, wired to the bundled Redis; leave as is.",
+          "isOptional": false
+        },
+        "SUPERSET_SECRET_KEY": {
+          "defaultValue": "${{Superset.SUPERSET_SECRET_KEY}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": false
+        },
+        "SUPERSET_PUBLIC_URL": {
+          "defaultValue": "${{Superset.SUPERSET_PUBLIC_URL}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": false
+        },
+        "SUPERSET_INTERNAL_URL": {
+          "defaultValue": "${{Superset.SUPERSET_INTERNAL_URL}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": false
+        },
+        "SUPERSET_EXTRA_PACKAGES": {
+          "defaultValue": "${{Superset.SUPERSET_EXTRA_PACKAGES}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": true
+        },
+        "SMTP_HOST": {
+          "defaultValue": "${{Superset.SMTP_HOST}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": true
+        },
+        "SMTP_PORT": {
+          "defaultValue": "${{Superset.SMTP_PORT}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": true
+        },
+        "SMTP_USER": {
+          "defaultValue": "${{Superset.SMTP_USER}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": true
+        },
+        "SMTP_PASSWORD": {
+          "defaultValue": "${{Superset.SMTP_PASSWORD}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": true
+        },
+        "SMTP_MAIL_FROM": {
+          "defaultValue": "${{Superset.SMTP_MAIL_FROM}}",
+          "description": "Same as the Superset service's; leave the reference.",
+          "isOptional": true
+        },
+        "CELERY_CONCURRENCY": {
+          "defaultValue": "",
+          "description": "Task processes running at once; empty sizes it to the memory (1 per ~200 MB, up to 4).",
+          "isOptional": true
+        }
+      }
+    },
+    "75c6824e-926b-4af7-9d2e-938e18ea3c0b": {
+      "icon": "https://devicons.railway.com/i/postgresql.svg",
+      "name": "Postgres",
+      "build": {},
+      "deploy": {
+        "requiredMountPath": "/var/lib/postgresql/data"
+      },
+      "source": {
+        "image": "ghcr.io/railwayapp-templates/postgres-ssl:17"
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "78dc85fa-5b29-4bff-af07-2e60b0cc0a98": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      },
+      "variables": {
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata",
+          "description": "Where the database lives on the volume.",
+          "isOptional": false
+        },
+        "PGHOST": {
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "Private host, for Railway's Data panel.",
+          "isOptional": false
+        },
+        "PGPORT": {
+          "defaultValue": "5432",
+          "description": "Port, for Railway's Data panel.",
+          "isOptional": false
+        },
+        "PGUSER": {
+          "defaultValue": "${{POSTGRES_USER}}",
+          "description": "User, for Railway's Data panel.",
+          "isOptional": false
+        },
+        "PGDATABASE": {
+          "defaultValue": "${{POSTGRES_DB}}",
+          "description": "Database, for Railway's Data panel.",
+          "isOptional": false
+        },
+        "PGPASSWORD": {
+          "defaultValue": "${{POSTGRES_PASSWORD}}",
+          "description": "Password, for Railway's Data panel.",
+          "isOptional": false
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "superset",
+          "description": "Database Superset keeps its dashboards, charts, users and saved connections in.",
+          "isOptional": false
+        },
+        "POSTGRES_USER": {
+          "defaultValue": "postgres",
+          "description": "Database user.",
+          "isOptional": false
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\")}}",
+          "description": "Password, generated.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{PGUSER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{PGDATABASE}}",
+          "description": "Connection URL on the private network.",
+          "isOptional": false
+        },
+        "SSL_CERT_DAYS": {
+          "defaultValue": "820",
+          "description": "SSL certificate expiry in days.",
+          "isOptional": true
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Lets Postgres shut down cleanly.",
+          "isOptional": false
+        }
+      }
+    },
+    "1318be93-5336-4140-8874-6c079e1b3b6f": {
+      "icon": "https://devicons.railway.com/i/redis.svg",
+      "name": "Redis",
+      "build": {},
+      "deploy": {
+        "startCommand": "/bin/sh -c 'exec docker-entrypoint.sh redis-server --requirepass \"$REDIS_PASSWORD\" --save \"\" --appendonly no --maxmemory 200mb --maxmemory-policy volatile-lru'",
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "redis:8.12.2-alpine"
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {},
+      "variables": {
+        "REDIS_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Password, generated.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "redis://default:${{REDIS_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:6379",
+          "description": "Connection URL on the private network.",
+          "isOptional": false
+        }
+      }
+    }
+  }
+}

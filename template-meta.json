@@ -1,0 +1,7 @@
+{
+  "name": "Apache Superset",
+  "description": "BI dashboards, charts, SQL Lab and alerts; open-source Tableau alternative",
+  "category": "Analytics",
+  "image": "https://raw.githubusercontent.com/two-workspaces/superset/main/icon.png",
+  "short_name": "Superset Server"
+}
