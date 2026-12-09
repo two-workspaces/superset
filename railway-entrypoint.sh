@@ -105,12 +105,10 @@ web)
 	superset init || notice "superset init failed (see the deploy logs). Redeploy to try again."
 	# "[::]" is dual-stack under gunicorn: the healthcheck comes over IPv4, the Worker over the
 	# private network.
+	# Railway's memory.max is the plan's ceiling, not what a deployer means to pay for, so the
+	# defaults stay small: one process of 20 threads (~0.25 GB) serves a team.
 	workers="${SERVER_WORKER_AMOUNT:-}"
-	if ! [[ "$workers" =~ ^[0-9]+$ ]]; then
-		workers=1
-		[ "$mem_mb" -ge 2000 ] && workers=2
-		[ "$mem_mb" -ge 4000 ] && workers=4
-	fi
+	[[ "$workers" =~ ^[1-9][0-9]*$ ]] || workers=1
 	echo "railway: starting gunicorn with $workers worker(s) x ${SERVER_THREADS_AMOUNT:-20} threads"
 	exec gunicorn --bind "[::]:${PORT:-8088}" --access-logfile - --error-logfile - \
 		--workers "$workers" --worker-class gthread --threads "${SERVER_THREADS_AMOUNT:-20}" \
@@ -126,15 +124,16 @@ worker)
 		sleep 10
 	done
 	[ -n "$ok" ] || notice "The database is not migrated yet after 20 minutes. Check the Superset service's deploy logs, then redeploy this service."
-	conc="${CELERY_CONCURRENCY:-}"
-	if ! [[ "$conc" =~ ^[0-9]+$ ]]; then
-		conc=4
-		if [ "$mem_mb" -gt 0 ]; then
-			conc=$(( (mem_mb - 300) / 200 )); [ "$conc" -lt 1 ] && conc=1; [ "$conc" -gt 4 ] && conc=4
-		fi
-	fi
-	echo "railway: Celery worker + beat, $conc task process(es) (set CELERY_CONCURRENCY to change)"
+	# Each Celery process is ~0.19 GB and the embedded beat is one more. Under ~1.1 GB the tasks run
+	# as threads in one process (fits 0.5 GB); above, two forked processes, as upstream runs it.
+	pool=prefork; conc=2
+	if [ "$mem_mb" -gt 0 ] && [ "$mem_mb" -lt 1100 ]; then pool=threads; conc=4; fi
+	[ -n "${CELERY_POOL:-}" ] && pool="$CELERY_POOL"
+	[[ "${CELERY_CONCURRENCY:-}" =~ ^[1-9][0-9]*$ ]] && conc="$CELERY_CONCURRENCY"
+	case "$pool" in prefork | threads | solo) ;; *) notice "CELERY_POOL must be prefork, threads or solo (got '$pool')." ;; esac
+	echo "railway: Celery worker + beat, $conc task slot(s) in the $pool pool (CELERY_POOL and CELERY_CONCURRENCY change it)"
+	extra=(); [ "$pool" = prefork ] && extra=(--max-tasks-per-child 128)
 	exec celery --app=superset.tasks.celery_app:app worker --beat --schedule /tmp/celerybeat-schedule \
-		--pool prefork --concurrency "$conc" --max-tasks-per-child 128 -O fair --loglevel INFO
+		--pool "$pool" --concurrency "$conc" "${extra[@]}" -O fair --loglevel INFO
 	;;
 esac

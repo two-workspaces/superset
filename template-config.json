@@ -197,7 +197,7 @@
         },
         "CELERY_CONCURRENCY": {
           "defaultValue": "",
-          "description": "Task processes running at once; empty sizes it to the memory (1 per ~200 MB, up to 4).",
+          "description": "Tasks running at once; empty = 2 worker processes, or 4 threads in one process when the service has under 1.1 GB.",
           "isOptional": true
         }
       }
