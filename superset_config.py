@@ -12,6 +12,15 @@ def _flag(name, default="false"):
     return env(name, default).strip().lower() in ("1", "true", "yes", "on")
 
 
+# MySQL/MariaDB: PyMySQL stands in for mysqlclient (which needs a compiler and client libraries),
+# so Superset lists MySQL in its connection form and plain mysql:// URIs work.
+try:
+    import pymysql
+
+    pymysql.install_as_MySQLdb()
+except ImportError:
+    pass
+
 SECRET_KEY = env("SUPERSET_SECRET_KEY")
 # Embedded dashboards sign guest tokens with this; never leave upstream's public default.
 GUEST_TOKEN_JWT_SECRET = env("SUPERSET_GUEST_TOKEN_SECRET") or SECRET_KEY
