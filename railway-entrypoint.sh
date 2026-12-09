@@ -104,7 +104,8 @@ web)
 	echo "railway: syncing roles and permissions"
 	superset init || notice "superset init failed (see the deploy logs). Redeploy to try again."
 	# "[::]" is dual-stack under gunicorn: the healthcheck comes over IPv4, the Worker over the
-	# private network.
+	# private network. Keep-alive outlasts the edge's idle connections: with upstream's 2 s, the
+	# edge reused connections gunicorn had just closed and answered 502 (2 in 1,200 under load).
 	# Railway's memory.max is the plan's ceiling, not what a deployer means to pay for, so the
 	# defaults stay small: one process of 20 threads (~0.25 GB) serves a team.
 	workers="${SERVER_WORKER_AMOUNT:-}"
@@ -112,7 +113,7 @@ web)
 	echo "railway: starting gunicorn with $workers worker(s) x ${SERVER_THREADS_AMOUNT:-20} threads"
 	exec gunicorn --bind "[::]:${PORT:-8088}" --access-logfile - --error-logfile - \
 		--workers "$workers" --worker-class gthread --threads "${SERVER_THREADS_AMOUNT:-20}" \
-		--timeout "${GUNICORN_TIMEOUT:-120}" --keep-alive 2 --max-requests 2000 --max-requests-jitter 200 \
+		--timeout "${GUNICORN_TIMEOUT:-120}" --keep-alive "${GUNICORN_KEEPALIVE:-75}" --max-requests 2000 --max-requests-jitter 200 \
 		--limit-request-line 0 --limit-request-field_size 0 --forwarded-allow-ips '*' \
 		"superset.app:create_app()"
 	;;
