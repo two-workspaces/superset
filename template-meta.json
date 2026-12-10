@@ -4,5 +4,6 @@
   "category": "Analytics",
   "image": "https://raw.githubusercontent.com/two-workspaces/superset/main/icon.png",
   "short_name": "Superset Server",
-  "id": "aca9dedf-204f-425a-9683-9e77abd2e83f"
+  "id": "aca9dedf-204f-425a-9683-9e77abd2e83f",
+  "published": true
 }
